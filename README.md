@@ -1,5 +1,7 @@
 # amdt-planner
 
-Alamat pendek yang mengarahkan ke planner konten Social Media Management Perumda Air Minum Danum Taka. Planner itu sendiri berjalan di Google Apps Script dan dikunci PIN. Kode sumbernya ada di repo terpisah yang privat.
+Cangkang aplikasi (PWA) untuk planner konten Social Media Management Perumda Air Minum Danum Taka. Halaman ini menampilkan planner Google Apps Script layar penuh dan membuatnya dapat diinstal dengan logo Danum Taka. Planner dikunci PIN; kode sumbernya ada di repo terpisah yang privat.
 
-Jika link Apps Script berubah (deployment baru), ganti alamat `/exec` di `index.html`.
+- `index.html`: bingkai ke planner (ganti alamat `/exec` di sini bila deployment Apps Script berubah).
+- `manifest.webmanifest`, `icon-*.png`, `apple-touch-icon.png`, `sw.js`: berkas agar bisa diinstal.
+- Syarat di sisi Apps Script: `doGet` memakai `.setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)`, lalu deployment diberi Versi baru.

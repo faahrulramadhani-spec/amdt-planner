@@ -2,22 +2,33 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Social Media Management Perumda Air Minum Danum Taka</title>
 <meta name="robots" content="noindex">
-<meta http-equiv="refresh" content="0; url=https://script.google.com/macros/s/AKfycbzbLRfLneKx-Qi2K9jEjqnal85h_LZgc9MQmi0tN60s2_UqZLpaNWvkNHie8EcPl8RTxQ/exec">
+<meta name="theme-color" content="#0A2A5E">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Planner AMDT">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0A2A5E;color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:24px}
-  a{color:#F5B700;font-weight:700}
-  p{margin:8px 0}
+  html,body{margin:0;height:100%;background:#0A2A5E;overflow:hidden}
+  .wait{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:24px}
+  .wait img{width:96px;height:96px;border-radius:22px}
+  .wait a{color:#F5B700;font-weight:700}
+  iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff}
 </style>
 </head>
 <body>
-<div>
-  <p><strong>Social Media Management</strong><br>Perumda Air Minum Danum Taka</p>
-  <p>Membuka planner&hellip;</p>
-  <p>Kalau tidak terbuka otomatis, <a href="https://script.google.com/macros/s/AKfycbzbLRfLneKx-Qi2K9jEjqnal85h_LZgc9MQmi0tN60s2_UqZLpaNWvkNHie8EcPl8RTxQ/exec">ketuk di sini</a>.</p>
+<div class="wait">
+  <img src="icon-192.png" alt="Logo Danum Taka">
+  <div>Membuka planner&hellip;</div>
+  <div>Kalau tidak muncul, <a href="https://script.google.com/macros/s/AKfycbzbLRfLneKx-Qi2K9jEjqnal85h_LZgc9MQmi0tN60s2_UqZLpaNWvkNHie8EcPl8RTxQ/exec">ketuk di sini</a>.</div>
 </div>
-<script>location.replace("https://script.google.com/macros/s/AKfycbzbLRfLneKx-Qi2K9jEjqnal85h_LZgc9MQmi0tN60s2_UqZLpaNWvkNHie8EcPl8RTxQ/exec");</script>
+<iframe src="https://script.google.com/macros/s/AKfycbzbLRfLneKx-Qi2K9jEjqnal85h_LZgc9MQmi0tN60s2_UqZLpaNWvkNHie8EcPl8RTxQ/exec" title="Social Media Management Danum Taka" allow="clipboard-write; clipboard-read; fullscreen"></iframe>
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function(){});
+</script>
 </body>
 </html>
