@@ -283,10 +283,18 @@ main{position:relative;z-index:1;margin-top:-8px}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:99px;padding:10px 16px;font-size:14px;font-weight:600;z-index:60;display:none;max-width:92vw;text-align:center}
 @media(max-width:700px){.wrow{padding:8px}.wd{width:38px}.wd b{font-size:24px}.wcard{width:100%}.lcard .th{height:150px}.pvimg{width:100%;height:300px}}
 @media(max-width:700px){.bar{min-width:0}.tabs{width:100%;max-width:100%;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}.tabs::-webkit-scrollbar{display:none}.tabs button{white-space:nowrap;flex:none;padding:8px 10px;font-size:13px}}
+
+.tray{background:#fff;border:2px dashed var(--mist);border-radius:14px;padding:8px 10px;margin-bottom:10px}
+.tray.hot{background:var(--pale);border-color:var(--sky)}
+.trh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px}.trh b{font-family:'Barlow Condensed';font-size:20px;text-transform:uppercase;color:var(--navy)}.trh small{color:#44566f;font-size:12px}
+.trc{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;min-height:8px}.trc .wcard{flex:none}
+@media(max-width:700px){.trc .wcard{width:84%}}
 </style>
 <meta name="theme-color" content="#0A2A5E">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Planner AMDT">
+<meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -368,6 +376,7 @@ main{position:relative;z-index:1;margin-top:-8px}
     <input id="fQ" type="search" placeholder="Cari judul / PIC" aria-label="Cari">
     <div class="sp"></div>
     <button class="btn ghost" id="reload">Muat ulang</button>
+    <button class="btn ghost" id="imp">Impor</button>
     <button class="btn" id="add">+ Konten baru</button>
   </div>
   <div id="view"></div>
@@ -435,6 +444,14 @@ main{position:relative;z-index:1;margin-top:-8px}
 <div class="modal" id="pinm" role="dialog" aria-modal="true" aria-labelledby="pt"><div class="sheet" style="max-width:380px"><h2 id="pt">Masuk</h2><form id="pinf"><label for="pin">PIN tim</label><input id="pin" type="password" autocomplete="off" inputmode="numeric"><div class="foot"><button class="btn" type="submit">Masuk</button></div><div class="hint" id="pinerr" role="alert"></div></form></div></div>
 
 <div class="modal" id="pvm" role="dialog" aria-modal="true" aria-labelledby="pvt"><div class="sheet" id="pvs"></div></div>
+<div class="modal" id="impm" role="dialog" aria-modal="true" aria-labelledby="impt"><div class="sheet">
+  <h2 id="impt">Impor konten</h2>
+  <p class="meta">Tempel teks kartu dari Claude, lalu ketuk Impor. Kartu baru masuk ke planner.</p>
+  <label for="impx" class="fl2">Teks kartu</label>
+  <textarea id="impx" rows="10" style="width:100%;font-family:monospace;font-size:13px" placeholder='[{"judul":"...","tanggal":"2027-01-03","format":"Story"}]'></textarea>
+  <div id="impr" aria-live="polite" class="meta" style="margin:8px 0"></div>
+  <div class="pvb"><button class="btn" id="impgo">Impor</button><button class="btn ghost" id="impx2">Tutup</button></div>
+</div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
 const STATUS=['Ide','Draft','Produksi','Siap','Terjadwal','Tayang','Arsip'];
@@ -540,6 +557,8 @@ function wcard(i){return `<div class="wcard" data-wid="${esc(i.id)}"><span class
 function weekHtml(l){
   const today=iso(new Date());
   let h=`<div class="mnav"><button class="btn ghost sm" data-wnav="-1" aria-label="Minggu sebelumnya">‹</button><h2>${fmtR(wkStart,addD(wkStart,6))}</h2><button class="btn ghost sm" data-wnav="1" aria-label="Minggu berikutnya">›</button><button class="btn ghost sm" data-wnav="0">Minggu ini</button></div><div class="wkrows">`;
+  const un=l.filter(i=>!i.tanggal);
+  h+=`<div class="tray" data-day=""><div class="trh"><b>Belum dijadwalkan</b><small>${un.length?'Geser kartu ke hari yang dipilih':'Semua konten sudah punya hari'}</small></div><div class="trc">${un.map(wcard).join('')}</div></div>`;
   for(let k=0;k<7;k++){const d=addD(wkStart,k),ds=iso(d),its=l.filter(i=>i.tanggal===ds);
     h+=`<div class="wrow${ds===today?' today':''}" data-day="${ds}"><div class="wd"><small>${HARI[k]}</small><b>${d.getDate()}</b></div><div class="wc">${its.map(wcard).join('')}<button class="wadd" data-addday="${ds}">+ Tambah</button></div></div>`}
   return h+'</div>';
@@ -555,15 +574,15 @@ document.addEventListener('pointermove',e=>{
   if(!dragS)return;
   if(!dragS.ghost){if(Math.abs(e.clientX-dragS.x)+Math.abs(e.clientY-dragS.y)<8)return;const g=dragS.card.cloneNode(true);g.className='wcard ghost-card';g.style.width=dragS.card.offsetWidth+'px';document.body.appendChild(g);dragS.ghost=g;dragS.card.style.opacity='.35'}
   dragS.ghost.style.left=(e.clientX-40)+'px';dragS.ghost.style.top=(e.clientY-40)+'px';
-  const t=document.elementFromPoint(e.clientX,e.clientY),r=t&&t.closest?t.closest('.wrow'):null;
-  document.querySelectorAll('.wrow').forEach(x=>x.classList.toggle('hot',x===r));dragS.row=r;
+  const t=document.elementFromPoint(e.clientX,e.clientY),r=t&&t.closest?t.closest('.wrow,.tray'):null;
+  document.querySelectorAll('.wrow,.tray').forEach(x=>x.classList.toggle('hot',x===r));dragS.row=r;
   if(e.clientY<90)scrollBy(0,-14);else if(e.clientY>innerHeight-90)scrollBy(0,14);
 });
 function endDrag(){
   if(!dragS)return;const d=dragS;dragS=null;
   if(d.ghost){d.ghost.remove();justDragged=true;setTimeout(()=>justDragged=false,300);
     const it=items.find(i=>i.id===d.id);
-    if(d.row&&it&&d.row.dataset.day!==it.tanggal){const ds=d.row.dataset.day;save(Object.assign({},it,{tanggal:ds}));const dd=parseD(ds);toast('Dipindah ke '+HARIF[(dd.getDay()+6)%7]+', '+dd.getDate()+' '+BULAN[dd.getMonth()]+' · '+(it.jam||''))}else render()}
+    if(d.row&&it&&d.row.dataset.day!==(it.tanggal||'')){const ds=d.row.dataset.day;save(Object.assign({},it,{tanggal:ds}));if(!ds)toast('Dipindah ke Belum dijadwalkan');else{const dd=parseD(ds);toast('Dipindah ke '+HARIF[(dd.getDay()+6)%7]+', '+dd.getDate()+' '+BULAN[dd.getMonth()]+' · '+(it.jam||''))}}else render()}
 }
 document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
 $('#view').addEventListener('click',e=>{
@@ -576,7 +595,7 @@ $('#view').addEventListener('click',e=>{
 function captionText(i){return [i.caption,i.hashtag,i.cta].filter(Boolean).join('\n\n')}
 function openPv(id){
   const i=items.find(x=>x.id===id);if(!i)return;const f=mediaOf(i),u=thumbUrl(f,800),dd=i.tanggal?parseD(i.tanggal):null;
-  $('#pvs').innerHTML=`<div class="pvg"><div class="pvimg"><span>${esc(i.format)}</span>${u?`<img alt="Pratinjau ${esc(i.judul)}" referrerpolicy="no-referrer" src="${esc(u)}" onerror="this.remove()">`:''}</div><div class="pvf"><h2 id="pvt">${esc(i.judul)}</h2><div class="meta"><span>${esc(i.format)}</span><span>${dd?HARIF[(dd.getDay()+6)%7]+', '+dd.getDate()+' '+BULAN[dd.getMonth()]+' '+dd.getFullYear():'Belum dijadwalkan'} ${esc(i.jam||'')}</span></div><div><span class="pill s-${esc(i.status)}">${esc(i.status)}</span></div><div class="pvcap">${esc(captionText(i))||'Belum ada caption.'}</div><div class="pvb"><button class="btn" data-pv="post">Post ke Instagram</button><button class="btn ghost" data-pv="copy">Salin caption</button></div><div class="pvb"><button class="btn ghost sm" data-pv="done">Tandai sudah tayang</button><button class="btn ghost sm" data-pv="edit">Ubah detail</button><button class="btn ghost sm" data-pv="close">Tutup</button></div></div></div>`;
+  $('#pvs').innerHTML=`<div class="pvg"><div class="pvimg"><span>${esc(i.format)}</span>${u?`<img alt="Pratinjau ${esc(i.judul)}" referrerpolicy="no-referrer" src="${esc(u)}" onerror="this.remove()">`:''}</div><div class="pvf"><h2 id="pvt">${esc(i.judul)}</h2><div class="meta"><span>${esc(i.format)}</span><span>${dd?HARIF[(dd.getDay()+6)%7]+', '+dd.getDate()+' '+BULAN[dd.getMonth()]+' '+dd.getFullYear():'Belum dijadwalkan'} ${esc(i.jam||'')}</span></div><div><span class="pill s-${esc(i.status)}">${esc(i.status)}</span></div><div class="pvcap">${esc(captionText(i))||'Belum ada caption.'}</div><div class="pvb"><button class="btn" data-pv="post">Post ke Instagram</button><button class="btn ghost" data-pv="copy">Salin caption</button></div><div class="pvb"><button class="btn sm" data-pv="ok">Setujui (Siap)</button><button class="btn ghost sm" data-pv="rev">Perlu revisi</button></div><div class="pvb"><button class="btn ghost sm" data-pv="done">Tandai sudah tayang</button><button class="btn ghost sm" data-pv="edit">Ubah detail</button><button class="btn ghost sm" data-pv="close">Tutup</button></div></div></div>`;
   $('#pvs').dataset.id=id;$('#pvm').classList.add('on');
 }
 async function postIG(i){
@@ -594,6 +613,20 @@ async function postIG(i){
   if(f&&f.url)window.open(f.url,'_blank','noopener');
   toast('Caption tersalin. Unduh file, buka Instagram, lalu tempel caption.');
 }
+
+/* ===== impor ===== */
+$('#imp').addEventListener('click',()=>{$('#impx').value='';$('#impr').textContent='';$('#impm').classList.add('on')});
+$('#impx2').addEventListener('click',()=>$('#impm').classList.remove('on'));
+$('#impm').addEventListener('click',e=>{if(e.target===$('#impm'))$('#impm').classList.remove('on')});
+$('#impgo').addEventListener('click',async()=>{
+  const r=$('#impr');let arr;
+  try{let t=$('#impx').value.trim().replace(/^```(json)?/i,'').replace(/```$/,'').trim();arr=JSON.parse(t);if(!Array.isArray(arr))arr=[arr]}catch(_){r.textContent='Teks tidak terbaca. Tempel persis teks dari Claude, termasuk tanda kurung siku.';return}
+  arr=arr.filter(x=>x&&x.judul);if(!arr.length){r.textContent='Tidak ada kartu dengan judul.';return}
+  r.textContent='Mengimpor '+arr.length+' kartu…';let n=0;
+  for(const x of arr){const o={};F.forEach(k=>o[k]=String(x[k]==null?'':x[k]));B.forEach(k=>o[k]=!!x[k]);o.files=[];o.id=newId();if(STATUS.indexOf(o.status)<0)o.status='Draft';if(!o.akun)o.akun=AKUN[0];
+    try{await run('api_save',o);items.push(o);n++}catch(e){if(/PIN/.test(e.message)){askPin(e.message);r.textContent='PIN diperlukan. Masukkan PIN lalu ulangi.';render();return}r.textContent='Gagal: '+e.message;render();return}}
+  render();r.textContent=n+' kartu masuk.';toast(n+' kartu diimpor');setTimeout(()=>$('#impm').classList.remove('on'),900);
+});
 $('#pvm').addEventListener('click',async e=>{
   if(e.target===$('#pvm')){$('#pvm').classList.remove('on');return}
   const b=e.target.closest('[data-pv]');if(!b)return;
@@ -602,6 +635,8 @@ $('#pvm').addEventListener('click',async e=>{
   else if(a==='edit'){$('#pvm').classList.remove('on');openForm(i)}
   else if(a==='copy'){try{await navigator.clipboard.writeText(captionText(i));toast('Caption tersalin')}catch(_){toast('Tidak bisa menyalin, salin manual dari kotak caption')}}
   else if(a==='done'){$('#pvm').classList.remove('on');save(Object.assign({},i,{status:'Tayang'}));toast('Ditandai sudah tayang')}
+  else if(a==='ok'){$('#pvm').classList.remove('on');save(Object.assign({},i,{status:'Siap'}));toast('Disetujui, status Siap')}
+  else if(a==='rev'){$('#pvm').classList.remove('on');save(Object.assign({},i,{status:'Draft'}));openForm(Object.assign({},i,{status:'Draft'}));toast('Kembali ke Draft. Tulis catatan revisi di kartu.')}
   else if(a==='post')postIG(i);
 });
 
