@@ -287,8 +287,8 @@ main{position:relative;z-index:1;margin-top:-8px}
 .tray{background:#fff;border:2px dashed var(--mist);border-radius:14px;padding:8px 10px;margin-bottom:10px}
 .tray.hot{background:var(--pale);border-color:var(--sky)}
 .trh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px}.trh b{font-family:'Barlow Condensed';font-size:20px;text-transform:uppercase;color:var(--navy)}.trh small{color:#44566f;font-size:12px}
-.trc{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;min-height:8px}.trc .wcard{flex:none}
-@media(max-width:700px){.trc .wcard{width:84%}}
+.trc{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px;max-height:430px;overflow-y:auto;padding-bottom:4px;min-height:8px}.trc .wcard{min-width:0}
+@media(max-width:700px){.trc{grid-template-columns:1fr;max-height:380px}}
 </style>
 <meta name="theme-color" content="#0A2A5E">
 <meta name="mobile-web-app-capable" content="yes">
@@ -557,7 +557,7 @@ function wcard(i){return `<div class="wcard" data-wid="${esc(i.id)}"><span class
 function weekHtml(l){
   const today=iso(new Date());
   let h=`<div class="mnav"><button class="btn ghost sm" data-wnav="-1" aria-label="Minggu sebelumnya">‹</button><h2>${fmtR(wkStart,addD(wkStart,6))}</h2><button class="btn ghost sm" data-wnav="1" aria-label="Minggu berikutnya">›</button><button class="btn ghost sm" data-wnav="0">Minggu ini</button></div><div class="wkrows">`;
-  const un=l.filter(i=>!i.tanggal);
+  const un=l.filter(i=>!i.tanggal).sort((a,b)=>((b.files&&b.files.length)?1:0)-((a.files&&a.files.length)?1:0));
   h+=`<div class="tray" data-day=""><div class="trh"><b>Belum dijadwalkan</b><small>${un.length?'Geser kartu ke hari yang dipilih':'Semua konten sudah punya hari'}</small></div><div class="trc">${un.map(wcard).join('')}</div></div>`;
   for(let k=0;k<7;k++){const d=addD(wkStart,k),ds=iso(d),its=l.filter(i=>i.tanggal===ds);
     h+=`<div class="wrow${ds===today?' today':''}" data-day="${ds}"><div class="wd"><small>${HARI[k]}</small><b>${d.getDate()}</b></div><div class="wc">${its.map(wcard).join('')}<button class="wadd" data-addday="${ds}">+ Tambah</button></div></div>`}
