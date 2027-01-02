@@ -285,10 +285,8 @@ main{position:relative;z-index:1;margin-top:-8px}
 @media(max-width:700px){.bar{min-width:0}.tabs{width:100%;max-width:100%;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}.tabs::-webkit-scrollbar{display:none}.tabs button{white-space:nowrap;flex:none;padding:8px 10px;font-size:13px}}
 </style>
 <meta name="theme-color" content="#0A2A5E">
-<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Planner AMDT">
-<meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -403,7 +401,7 @@ main{position:relative;z-index:1;margin-top:-8px}
       <div class="full"><label for="hook">Hook (kalimat pembuka 3 detik pertama)</label><textarea id="hook" style="min-height:56px"></textarea></div>
       <div class="full"><label for="brief">Brief atau script (isi, pesan utama, sumber data)</label><textarea id="brief" style="min-height:110px"></textarea></div>
       <div class="full"><label for="linkAset">Link video atau aset (Drive, Canva), satu link per baris</label><textarea id="linkAset" style="min-height:56px" placeholder="https://…"></textarea></div>
-      <div class="full"><label for="fileIn">File konten untuk arsip (video, gambar, PDF; maksimal 30 MB per file, disimpan di Google Drive)</label>
+      <div class="full"><label for="fileIn">File konten untuk arsip (video, gambar, PDF; maksimal 100 MB per file, disimpan di Google Drive)</label>
         <input type="file" id="fileIn" multiple accept="video/*,image/*,application/pdf">
         <div class="hint" id="fileHint">File disimpan di folder Arsip Planner Danum Taka di Google Drive pemilik aplikasi. Bagikan folder itu ke tim agar semua bisa membuka.</div>
         <div class="fl" id="fileList"></div></div>
@@ -635,10 +633,28 @@ async function remove(id){
 /* ===== modal ===== */
 const F=['tanggal','jam','akun','format','pilar','jalur','prioritas','judul','hook','brief','linkAset','refUrl','refCat','caption','hashtag','cta','pic','checker','status','revisi','catatan'];
 const B=['aset','desain','uploadOtomatis'];
-const MAXF=30;
+const MAXF=100;
 let curId=null,saveT=null,pending=false,curFiles=[],assetsApi=null,delFileArmed=null;
 assetsApi={
-  upload:f=>new Promise((ok,no)=>{const fr=new FileReader();fr.onerror=()=>no(new Error('Gagal membaca file'));fr.onload=()=>{const b64=String(fr.result).split(',')[1]||'';run('api_upload',f.name,f.type||'application/octet-stream',b64).then(ok,no)};fr.readAsDataURL(f)}),
+  upload:async(f,onp)=>{
+    const mime=f.type||'application/octet-stream';
+    const st=await run('api_upload_start',f.name,mime,f.size,location.origin);
+    const CH=8*1024*1024; let off=0,res=null;
+    while(off<f.size){
+      const end=Math.min(off+CH,f.size),blob=f.slice(off,end),o0=off;
+      res=await new Promise((ok,no)=>{
+        const x=new XMLHttpRequest();x.open('PUT',st.uri);
+        x.setRequestHeader('Content-Range','bytes '+o0+'-'+(end-1)+'/'+f.size);
+        x.upload.onprogress=ev=>{if(onp)onp(Math.min(1,(o0+ev.loaded)/f.size))};
+        x.onload=()=>{if(x.status===308)ok(null);else if(x.status>=200&&x.status<300){try{ok(JSON.parse(x.responseText))}catch(e){ok({})}}else no(new Error('Unggah ditolak Drive ('+x.status+')'))};
+        x.onerror=()=>no(new Error('Koneksi terputus saat mengunggah'));
+        x.send(blob);
+      });
+      off=end;
+    }
+    if(!res||!res.id)throw new Error('Drive tidak mengembalikan file');
+    return run('api_upload_done',res.id);
+  },
   delete:id=>run('api_trash',id)
 };
 const newId=()=>'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
@@ -693,7 +709,7 @@ $('#fileIn').addEventListener('change',async e=>{
     if(f.size>MAXF*1048576){$('#fileHint').textContent=f.name+' berukuran '+fsize(f.size)+', melebihi batas '+MAXF+' MB. Simpan di Drive lalu tempel linknya.';continue}
     $('#fileHint').textContent='Mengunggah '+f.name+' ('+fsize(f.size)+')…';
     try{
-      const r=await assetsApi.upload(f);
+      const r=await assetsApi.upload(f,p=>{$('#fileHint').textContent='Mengunggah '+f.name+' ('+fsize(f.size)+') '+Math.round(p*100)+'%'});
       curFiles.push({id:r.id,url:r.url,name:f.name,size:r.sizeBytes||f.size,type:r.contentType||f.type,preview:r.preview||''});
       renderFiles();touch();
       $('#fileHint').textContent=f.name+' berhasil diunggah.';
